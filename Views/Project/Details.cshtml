@@ -1,0 +1,42 @@
+@model SibersRazorMVCTest.Models.Project
+@{ ViewData["Title"] = "Project Details"; }
+
+<h2>@Model.Name</h2>
+
+<dl class="row">
+    <dt class="col-sm-3">Customer Company</dt>
+    <dd class="col-sm-9">@Model.CustomerCompany</dd>
+
+    <dt class="col-sm-3">Executor Company</dt>
+    <dd class="col-sm-9">@Model.ExecutorCompany</dd>
+
+    <dt class="col-sm-3">Project Manager</dt>
+    <dd class="col-sm-9">@Model.ProjectManager?.FullName</dd>
+
+    <dt class="col-sm-3">Start Date</dt>
+    <dd class="col-sm-9">@Model.StartDate.ToString("dd.MM.yyyy")</dd>
+
+    <dt class="col-sm-3">End Date</dt>
+    <dd class="col-sm-9">@Model.EndDate.ToString("dd.MM.yyyy")</dd>
+
+    <dt class="col-sm-3">Priority</dt>
+    <dd class="col-sm-9">@Model.Priority</dd>
+</dl>
+
+<h4>Team Members</h4>
+@if (Model.ProjectEmployees?.Any() == true)
+{
+    <ul>
+        @foreach (var pe in Model.ProjectEmployees)
+        {
+            <li>@pe.Employee?.FullName (@pe.Employee?.Email)</li>
+        }
+    </ul>
+}
+else
+{
+    <p class="text-muted">No team members assigned.</p>
+}
+
+<a asp-action="Edit"  asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+<a asp-action="Index"                           class="btn btn-secondary">Back to List</a>

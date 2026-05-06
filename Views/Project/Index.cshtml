@@ -1,0 +1,90 @@
+@model IEnumerable<SibersRazorMVCTest.Models.Project>
+@using SibersRazorMVCTest.Models.ViewModels
+@{
+    ViewData["Title"] = "Projects";
+    var filter = ViewBag.Filter as ProjectFilterViewModel ?? new ProjectFilterViewModel();
+}
+
+<h2>Projects</h2>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<a asp-action="Create" class="btn btn-primary mb-3">+ New Project</a>
+
+<!-- Filter form -->
+<form method="get" class="row g-2 mb-4">
+    <div class="col-md-2">
+        <label class="form-label">Start Date From</label>
+        <input type="date" name="StartDateFrom" class="form-control"
+               value="@filter.StartDateFrom?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Start Date To</label>
+        <input type="date" name="StartDateTo" class="form-control"
+               value="@filter.StartDateTo?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Priority Min</label>
+        <input type="number" name="PriorityMin" class="form-control" value="@filter.PriorityMin" min="1" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Priority Max</label>
+        <input type="number" name="PriorityMax" class="form-control" value="@filter.PriorityMax" min="1" />
+    </div>
+    <div class="col-md-2 align-self-end">
+        <button type="submit" class="btn btn-secondary w-100">Apply</button>
+    </div>
+    <div class="col-md-2 align-self-end">
+        <a asp-action="Index" class="btn btn-outline-secondary w-100">Reset</a>
+    </div>
+    <!-- Preserve sort state when resubmitting the filter -->
+    <input type="hidden" name="SortBy"    value="@filter.SortBy" />
+    <input type="hidden" name="SortOrder" value="@filter.SortOrder" />
+</form>
+
+<!-- Sortable table -->
+<table class="table table-striped">
+    <thead>
+        <tr>
+            @{
+                // Helper: generate a sort link that toggles asc/desc
+                string SortLink(string column)
+                {
+                    var nextOrder = (filter.SortBy == column && filter.SortOrder == "asc") ? "desc" : "asc";
+                    var icon = filter.SortBy == column ? (filter.SortOrder == "asc" ? "▲" : "▼") : "";
+                    return $"?SortBy={column}&SortOrder={nextOrder}&StartDateFrom={filter.StartDateFrom?.ToString("yyyy-MM-dd")}&StartDateTo={filter.StartDateTo?.ToString("yyyy-MM-dd")}&PriorityMin={filter.PriorityMin}&PriorityMax={filter.PriorityMax}";
+                }
+            }
+            <th><a href="@SortLink("name")">Name</a></th>
+            <th>Customer</th>
+            <th>Executor</th>
+            <th>Manager</th>
+            <th><a href="@SortLink("startdate")">Start Date</a></th>
+            <th><a href="@SortLink("enddate")">End Date</a></th>
+            <th><a href="@SortLink("priority")">Priority</a></th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var project in Model)
+        {
+            <tr>
+                <td>@project.Name</td>
+                <td>@project.CustomerCompany</td>
+                <td>@project.ExecutorCompany</td>
+                <td>@project.ProjectManager?.FullName</td>
+                <td>@project.StartDate.ToString("dd.MM.yyyy")</td>
+                <td>@project.EndDate.ToString("dd.MM.yyyy")</td>
+                <td>@project.Priority</td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@project.Id" class="btn btn-sm btn-info">View</a>
+                    <a asp-action="Edit"    asp-route-id="@project.Id" class="btn btn-sm btn-warning">Edit</a>
+                    <a asp-action="Delete"  asp-route-id="@project.Id" class="btn btn-sm btn-danger">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

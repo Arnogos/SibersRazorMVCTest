@@ -1,0 +1,94 @@
+@model SibersRazorMVCTest.Models.ViewModels.ProjectCreateViewModel
+@{ ViewData["Title"] = "New Project – Step 4 of 5"; }
+
+<h2>New Project <small class="text-muted">Step 4 of 5 – Team Members</small></h2>
+
+<div class="progress mb-4">
+    <div class="progress-bar" style="width: 80%">4/5</div>
+</div>
+
+<form asp-action="WizardStep4" method="post" id="step4Form">
+    @Html.AntiForgeryToken()
+
+    <div class="mb-3">
+        <label class="form-label">Add Employee</label>
+        <input type="text" id="employeeSearch" class="form-control"
+               placeholder="Start typing a name…" autocomplete="off" />
+        <ul id="employeeSuggestions" class="list-group mt-1"
+            style="position:absolute;z-index:100;width:100%;max-width:400px;"></ul>
+    </div>
+
+    @* Selected employees are shown as removable badges; each one gets a hidden input *@
+    <div id="selectedEmployees" class="mb-3 d-flex flex-wrap gap-2"></div>
+
+    <button type="submit" class="btn btn-primary">Next →</button>
+</form>
+
+@section Scripts {
+<script>
+    const search      = document.getElementById('employeeSearch');
+    const suggestBox  = document.getElementById('employeeSuggestions');
+    const selectedBox = document.getElementById('selectedEmployees');
+    const form        = document.getElementById('step4Form');
+
+    // Track selected employees to avoid duplicates: { id -> fullName }
+    const selected = {};
+
+    let timer;
+    search.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+            const q = search.value.trim();
+            if (!q) { suggestBox.innerHTML = ''; return; }
+
+            const res  = await fetch(`/Project/SearchEmployees?query=${encodeURIComponent(q)}`);
+            const data = await res.json();
+
+            suggestBox.innerHTML = '';
+            data.forEach(emp => {
+                const li = document.createElement('li');
+                li.className   = 'list-group-item list-group-item-action';
+                li.textContent = emp.fullName;
+                li.addEventListener('click', () => addEmployee(emp.id, emp.fullName));
+                suggestBox.appendChild(li);
+            });
+        }, 300);
+    });
+
+    document.addEventListener('click', e => {
+        if (!e.target.closest('#employeeSearch')) suggestBox.innerHTML = '';
+    });
+
+    function addEmployee(id, name) {
+        if (selected[id]) return; // already added
+        selected[id] = name;
+        suggestBox.innerHTML = '';
+        search.value = '';
+        renderSelected();
+    }
+
+    function removeEmployee(id) {
+        delete selected[id];
+        renderSelected();
+    }
+
+    function renderSelected() {
+        selectedBox.innerHTML = '';
+        Object.entries(selected).forEach(([id, name]) => {
+            // Hidden input carries the employee ID to the controller
+            const hidden = document.createElement('input');
+            hidden.type  = 'hidden';
+            hidden.name  = 'SelectedEmployeeIds';
+            hidden.value = id;
+            form.appendChild(hidden);
+
+            // Visual badge with remove button
+            const badge = document.createElement('span');
+            badge.className   = 'badge bg-primary fs-6 d-flex align-items-center gap-1';
+            badge.innerHTML   = `${name} <button type="button" class="btn-close btn-close-white btn-sm" aria-label="Remove"></button>`;
+            badge.querySelector('button').addEventListener('click', () => removeEmployee(id));
+            selectedBox.appendChild(badge);
+        });
+    }
+</script>
+}

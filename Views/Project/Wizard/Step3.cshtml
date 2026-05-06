@@ -1,0 +1,67 @@
+@model SibersRazorMVCTest.Models.ViewModels.ProjectCreateViewModel
+@{ ViewData["Title"] = "New Project – Step 3 of 5"; }
+
+<h2>New Project <small class="text-muted">Step 3 of 5 – Project Manager</small></h2>
+
+<div class="progress mb-4">
+    <div class="progress-bar" style="width: 60%">3/5</div>
+</div>
+
+<form asp-action="WizardStep3" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="mb-3">
+        <label class="form-label">Project Manager</label>
+
+        @* Text input drives the AJAX search; the hidden field carries the selected ID *@
+        <input type="text"   id="managerSearch"    class="form-control" placeholder="Start typing a name…" autocomplete="off" />
+        <input type="hidden" asp-for="ProjectManagerId" id="ProjectManagerId" />
+
+        <ul id="managerSuggestions" class="list-group mt-1" style="position:absolute;z-index:100;width:100%;max-width:400px;"></ul>
+        <div id="managerSelected" class="text-success mt-1"></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Next →</button>
+</form>
+
+@section Scripts {
+<script>
+    // AJAX autocomplete for project manager selection
+    const searchInput = document.getElementById('managerSearch');
+    const hiddenId    = document.getElementById('ProjectManagerId');
+    const suggestions = document.getElementById('managerSuggestions');
+    const selected    = document.getElementById('managerSelected');
+
+    let debounceTimer;
+
+    searchInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(async () => {
+            const query = searchInput.value.trim();
+            if (query.length < 1) { suggestions.innerHTML = ''; return; }
+
+            const res  = await fetch(`/Project/SearchEmployees?query=${encodeURIComponent(query)}`);
+            const data = await res.json();
+
+            suggestions.innerHTML = '';
+            data.forEach(emp => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item list-group-item-action';
+                li.textContent = emp.fullName;
+                li.addEventListener('click', () => {
+                    hiddenId.value        = emp.id;
+                    searchInput.value     = emp.fullName;
+                    selected.textContent  = `✔ Selected: ${emp.fullName}`;
+                    suggestions.innerHTML = '';
+                });
+                suggestions.appendChild(li);
+            });
+        }, 300); // 300ms debounce to reduce AJAX calls
+    });
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', e => {
+        if (!e.target.closest('#managerSearch')) suggestions.innerHTML = '';
+    });
+</script>
+}

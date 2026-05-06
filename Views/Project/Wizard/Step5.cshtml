@@ -1,0 +1,84 @@
+@model SibersRazorMVCTest.Models.ViewModels.ProjectCreateViewModel
+@{ ViewData["Title"] = "New Project – Step 5 of 5"; }
+
+<h2>New Project <small class="text-muted">Step 5 of 5 – Documents</small></h2>
+
+<div class="progress mb-4">
+    <div class="progress-bar" style="width: 100%">5/5</div>
+</div>
+
+@* enctype="multipart/form-data" is required for file upload *@
+<form asp-action="WizardStep5" method="post" enctype="multipart/form-data" id="uploadForm">
+    @Html.AntiForgeryToken()
+
+    @* Drag-and-drop zone *@
+    <div id="dropZone" class="border border-2 border-dashed rounded p-5 text-center mb-3"
+         style="cursor:pointer; background:#f8f9fa;">
+        <p class="mb-1">Drag &amp; drop files here</p>
+        <p class="text-muted small">or click to choose files</p>
+        @* Hidden native input; activated by clicking the drop zone or via drag *@
+        <input type="file" id="fileInput" name="files" multiple style="display:none" />
+    </div>
+
+    <ul id="fileList" class="list-group mb-3"></ul>
+
+    <button type="submit" class="btn btn-success">Finish &amp; Save Project</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+</form>
+
+@section Scripts {
+<script>
+    const dropZone  = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileList  = document.getElementById('fileList');
+    const form      = document.getElementById('uploadForm');
+
+    // Maintain a FileList-like array manually (DataTransfer is the only way to build one)
+    const dt = new DataTransfer();
+
+    // Click on zone → open file picker
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    // File picker selection
+    fileInput.addEventListener('change', () => addFiles(fileInput.files));
+
+    // Drag events: highlight zone while dragging over
+    dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        dropZone.classList.add('border-primary');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-primary'));
+
+    // Drop: extract files from the drag event
+    dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('border-primary');
+        addFiles(e.dataTransfer.files);
+    });
+
+    function addFiles(fileCollection) {
+        Array.from(fileCollection).forEach(file => dt.items.add(file));
+        // Keep the hidden input in sync so the form submits the right files
+        fileInput.files = dt.files;
+        renderList();
+    }
+
+    function removeFile(index) {
+        dt.items.remove(index);
+        fileInput.files = dt.files;
+        renderList();
+    }
+
+    function renderList() {
+        fileList.innerHTML = '';
+        Array.from(dt.files).forEach((file, i) => {
+            const li = document.createElement('li');
+            li.className = 'list-group-item d-flex justify-content-between align-items-center';
+            li.innerHTML = `
+                <span>${file.name} <small class="text-muted">(${(file.size / 1024).toFixed(1)} KB)</small></span>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeFile(${i})">Remove</button>`;
+            fileList.appendChild(li);
+        });
+    }
+</script>
+}
